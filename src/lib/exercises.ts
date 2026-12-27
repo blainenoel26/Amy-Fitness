@@ -15,6 +15,7 @@ export interface Exercise {
   muscles: string; // plain language
   pattern: string;
   weighted: boolean;
+  hidden?: boolean; // retired: kept only so old workouts still show its name
   pair?: boolean; // two dumbbells, each at the logged weight
   mode: Mode;
   perSide?: boolean;
@@ -125,7 +126,7 @@ const LIST: Exercise[] = [
     swaps: ["db-hip-thrust", "heel-walkout"],
   },
   {
-    id: "hip-abduction", name: "Hip Abduction Machine", gear: ["machine"], muscles: "Side of hips and glutes", pattern: "Hips", weighted: true, mode: "reps", start: 40, inc: STACK,
+    id: "hip-abduction", hidden: true, name: "Hip Abduction Machine", gear: ["machine"], muscles: "Side of hips and glutes", pattern: "Hips", weighted: true, mode: "reps", start: 40, inc: STACK,
     setup: ["Pads go on the outside of your knees", "Use the lever to bring the pads together before you sit back"],
     cues: ["Press your knees apart", "Pause for a second at the widest point", "Return slowly without letting the weights bang"],
     avoid: "Rocking your body to get the weight moving",
@@ -136,7 +137,22 @@ const LIST: Exercise[] = [
     setup: ["Lie on your side in a straight line, bottom knee bent for balance"],
     cues: ["Lift the top leg slightly behind you", "Toes point forward, not up", "Lower slowly"],
     avoid: "Rolling backward",
-    swaps: ["hip-abduction"],
+    swaps: ["glute-kickback", "db-glute-bridge"],
+  },
+
+  {
+    id: "glute-kickback", name: "Glute Kickback", gear: ["cable"], muscles: "Glutes", pattern: "Hips", weighted: true, mode: "reps", perSide: true, start: 10, inc: LIGHT_STACK,
+    setup: ["Set the cable at the bottom and strap the cuff around one ankle", "Face the machine, hold on, and lean forward slightly", "Glute kickback machine in your gym? Use that instead, same movement"],
+    cues: ["Tummy tight, standing knee soft", "Sweep your leg back until you feel your glute squeeze", "Pause for a second, then return slowly"],
+    avoid: "Arching your lower back to kick higher. Small and controlled works best",
+    swaps: ["db-glute-bridge", "db-hip-thrust", "side-lying-raise"],
+  },
+  {
+    id: "db-reverse-lunge", name: "Dumbbell Reverse Lunge", gear: ["db"], muscles: "Glutes, thighs, balance", pattern: "Legs", weighted: true, pair: true, mode: "reps", perSide: true, start: 5, inc: DB,
+    setup: ["Stand tall, dumbbells by your sides", "Leave the dumbbells out, or hold on to something, until it feels steady"],
+    cues: ["Step one foot straight back", "Lower until your back knee is just above the floor", "Push through your front heel to stand up", "Finish all reps on one leg, then switch"],
+    avoid: "Front knee falling inward",
+    swaps: ["db-split-squat", "bodyweight-squat"],
   },
 
   // ---------- Chest and shoulders ----------
@@ -285,37 +301,81 @@ const LIST: Exercise[] = [
     swaps: ["triceps-pushdown"],
   },
 
-  // ---------- Core ----------
+  // ---------- Abs ----------
   {
-    id: "dead-bug", name: "Dead Bug", gear: [], muscles: "Deep core", pattern: "Core", weighted: false, mode: "reps", perSide: true, fixedTarget: ["6", "8", "10"],
+    id: "ab-crunch-machine", name: "Ab Crunch Machine", gear: ["machine"], muscles: "Front of abs", pattern: "Abs", weighted: true, mode: "reps", start: 20, inc: LIGHT_STACK, fixedTarget: ["12", "12", "15"],
+    setup: ["Set the seat so the pads or handles are level with your shoulders", "Hook your feet behind the foot pads if there are any"],
+    cues: ["Breathe out and curl your ribs toward your hips", "Let your abs do the work and keep your arms relaxed", "Come back up slowly"],
+    avoid: "Pulling with your arms or yanking your neck",
+    swaps: ["cable-crunch", "db-crunch"],
+  },
+  {
+    id: "cable-crunch", name: "Kneeling Cable Crunch", gear: ["cable"], muscles: "Front of abs", pattern: "Abs", weighted: true, mode: "reps", start: 20, inc: LIGHT_STACK, fixedTarget: ["12", "12", "15"],
+    setup: ["Set the cable at the top with the rope attached", "Kneel on a mat facing the machine and hold the rope beside your head"],
+    cues: ["Keep your hips still", "Breathe out and curl your elbows toward your thighs", "Rise slowly until your abs feel stretched"],
+    avoid: "Sitting back on your heels or pulling with your arms",
+    swaps: ["ab-crunch-machine", "db-crunch"],
+  },
+  {
+    id: "db-crunch", name: "Dumbbell Crunch", gear: ["db"], muscles: "Front of abs", pattern: "Abs", weighted: true, mode: "reps", start: 5, inc: DB, fixedTarget: ["12", "12", "15"],
+    setup: ["Lie on a mat, knees bent, feet flat", "Hold one light dumbbell against your chest. No weight is fine to start"],
+    cues: ["Breathe out and lift your shoulder blades off the mat", "Pause for a second", "Lower slowly"],
+    avoid: "Tucking your chin hard. Imagine holding a peach under it",
+    swaps: ["ab-crunch-machine", "cable-crunch"],
+  },
+  {
+    id: "cable-woodchop", name: "Cable Woodchop", gear: ["cable"], muscles: "Sides of waist, abs", pattern: "Abs", weighted: true, mode: "reps", perSide: true, start: 10, inc: LIGHT_STACK, fixedTarget: ["10", "10", "12"],
+    setup: ["Set the cable above shoulder height with a single handle", "Stand side-on to the machine and hold the handle with both hands"],
+    cues: ["Arms long but not locked", "Pull down and across your body toward the opposite hip", "Turn your hips and chest together", "Return slowly"],
+    avoid: "Twisting only your lower back. Let your back foot pivot",
+    swaps: ["pallof-press", "db-russian-twist"],
+  },
+  {
+    id: "pallof-press", name: "Pallof Press", gear: ["cable"], muscles: "Deep abs, sides of waist", pattern: "Abs", weighted: true, mode: "reps", perSide: true, start: 10, inc: LIGHT_STACK, fixedTarget: ["10", "10", "12"],
+    setup: ["Set the cable at chest height with a single handle", "Stand side-on to the machine, take a step away, and hold the handle at your chest"],
+    cues: ["Feet hip-width, tummy tight", "Press the handle straight out in front of you", "Pause for 2 seconds without letting it turn you", "Bring it back to your chest"],
+    avoid: "Letting the cable pull you around. Go lighter if it does",
+    swaps: ["cable-woodchop", "db-russian-twist"],
+  },
+  {
+    id: "db-russian-twist", name: "Dumbbell Russian Twist", gear: ["db"], muscles: "Sides of waist, abs", pattern: "Abs", weighted: true, mode: "reps", start: 5, inc: DB, fixedTarget: ["16", "20", "20"],
+    setup: ["Sit on a mat, knees bent, heels on the floor", "Hold one light dumbbell with both hands and lean back a little"],
+    cues: ["Keep your chest tall", "Turn your ribs to one side, then the other", "Each side counts as one rep"],
+    avoid: "Rounding your back or rushing. Slow is harder and better",
+    swaps: ["cable-woodchop", "pallof-press"],
+  },
+
+  // ---------- Retired core moves ----------
+  {
+    id: "dead-bug", hidden: true, name: "Dead Bug", gear: [], muscles: "Deep core", pattern: "Core", weighted: false, mode: "reps", perSide: true, fixedTarget: ["6", "8", "10"],
     setup: ["On your back, arms up, knees over hips"],
     cues: ["Press your lower back into the mat", "Reach the opposite arm and leg away", "Breathe out as you reach"],
     avoid: "Lower back lifting off the mat. Reach less far if it does",
     swaps: ["bird-dog"],
   },
   {
-    id: "bird-dog", name: "Bird Dog", gear: [], muscles: "Core, lower back, glutes", pattern: "Core", weighted: false, mode: "reps", perSide: true, fixedTarget: ["6", "8", "10"],
+    id: "bird-dog", hidden: true, name: "Bird Dog", gear: [], muscles: "Core, lower back, glutes", pattern: "Core", weighted: false, mode: "reps", perSide: true, fixedTarget: ["6", "8", "10"],
     setup: ["On hands and knees, back flat"],
     cues: ["Reach the opposite arm and leg out long", "Pause for 2 seconds", "Hips stay level"],
     avoid: "Kicking the leg too high",
     swaps: ["dead-bug"],
   },
   {
-    id: "side-plank", name: "Side Plank", gear: [], muscles: "Side of waist, hips", pattern: "Core", weighted: false, mode: "time", perSide: true, seconds: [15, 25, 35],
+    id: "side-plank", hidden: true, name: "Side Plank", gear: [], muscles: "Side of waist, hips", pattern: "Core", weighted: false, mode: "time", perSide: true, seconds: [15, 25, 35],
     setup: ["On your side, elbow under your shoulder", "Bend your knees to make it easier; straighten your legs when that feels solid"],
     cues: ["Lift your hips in a straight line", "Push the floor away", "Keep breathing"],
     avoid: "Hips sagging",
     swaps: ["plank"],
   },
   {
-    id: "plank", name: "Plank", gear: [], muscles: "Whole core", pattern: "Core", weighted: false, mode: "time", seconds: [20, 30, 45],
+    id: "plank", hidden: true, name: "Plank", gear: [], muscles: "Whole core", pattern: "Core", weighted: false, mode: "time", seconds: [20, 30, 45],
     setup: ["On your forearms, elbows under shoulders", "Knees down is a great place to start"],
     cues: ["One straight line from head to heels, or knees", "Squeeze your glutes", "Keep breathing"],
     avoid: "Hips sagging or piking up",
     swaps: ["dead-bug"],
   },
   {
-    id: "suitcase-carry", name: "Suitcase Carry", gear: ["db"], muscles: "Side of waist, grip, posture", pattern: "Core", weighted: true, mode: "time", perSide: true, start: 15, inc: DB, seconds: [25, 30, 40],
+    id: "suitcase-carry", hidden: true, name: "Suitcase Carry", gear: ["db"], muscles: "Side of waist, grip, posture", pattern: "Core", weighted: true, mode: "time", perSide: true, start: 15, inc: DB, seconds: [25, 30, 40],
     setup: ["One dumbbell in one hand, like a suitcase", "Find a clear path to walk. Marching on the spot works too"],
     cues: ["Walk slowly and tall", "Don't let the weight pull you sideways", "Shoulders level"],
     avoid: "Leaning toward or away from the weight",

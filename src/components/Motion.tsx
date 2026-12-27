@@ -134,7 +134,7 @@ export function Figure({ m, t, returning = false }: { m: Motion; t: number; retu
       {m.hot.includes("hip") && (s.front ? [s.h1, s.h2] : [s.hip]).map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={s.front ? 6 : 8} className="m-hot" />)}
       {!s.front && <circle cx={s.head[0] - face[0] * 9} cy={s.head[1] - face[1] * 9} r={4.5} className="m-hair" />}
       <circle cx={s.head[0]} cy={s.head[1]} r={9} className="m-head" />
-      {m.cable && <line x1={m.cable[0]} y1={m.cable[1]} x2={hand[0]} y2={hand[1]} strokeWidth={1.8} className="m-cable" />}
+      {m.cable && <line x1={m.cable[0]} y1={m.cable[1]} x2={(m.cableToFoot ? foot : hand)[0]} y2={(m.cableToFoot ? foot : hand)[1]} strokeWidth={1.8} className="m-cable" />}
       <polyline points={[s.s1, ...s.armNear].map((p) => p.join(",")).join(" ")} className="m-edge" />
       {arm(s.s1, s.armNear, false)}
       {m.hot.includes("shoulder") && (s.front ? [s.s1, s.s2] : [s.s1]).map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={6.5} className="m-hot" />)}

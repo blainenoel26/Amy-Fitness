@@ -46,7 +46,7 @@ export default function ProgramPage() {
                 );
               })}
               <tr>
-                <td>Core</td>
+                <td>Abs</td>
                 <td>1–3</td>
                 <td colSpan={3}>rounds, by workout length</td>
               </tr>

@@ -71,7 +71,7 @@ export default function HistoryPage() {
                 <div className="ex-detail">
                   {[...grouped].map(([id, sets]) => (
                     <div key={id} className="small">
-                      <b>{EXERCISES[id]?.name ?? id}</b> <span className="muted">{sets.join(", ")} {s.unit}</span>
+                      <b>{EXERCISES[id]?.name ?? id}</b> <span className="muted">{sets.join(", ")} {sets.some((x) => x.includes("×")) ? s.unit : ""}</span>
                     </div>
                   ))}
                   <button

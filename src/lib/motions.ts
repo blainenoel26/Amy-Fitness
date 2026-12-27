@@ -33,6 +33,7 @@ export interface Motion {
   oneWeight?: boolean; // only the near hand holds it
   props?: [number, number, number, number, number][]; // fixed lines: x1 y1 x2 y2 width
   cable?: Pt; // line from here to the hand
+  cableToFoot?: boolean;
   lever?: Pt; // thick machine arm from here to the hand
   footplate?: boolean;
   anklePad?: "front" | "back";
@@ -128,6 +129,17 @@ export const MOTIONS: Record<string, Motion> = {
     b: { hip: [110, 104], lean: 0, arm: { to: [90, 106] }, arm2: { to: [130, 106] }, leg: { pts: [[82, 112], [84, 144]] }, leg2: { pts: [[138, 112], [136, 144]] } },
     say: ["Press your knees apart", "Bring them back slowly"], hot: ["thigh", "hip"], kneePads: true,
     props: [[84, 116, 136, 116, 8], [110, 112, 110, 50, 24], [110, 120, 110, 150, 6]],
+  },
+  "glute-kickback": {
+    a: { hip: [96, 86], lean: 24, arm: { to: [150, 66] }, leg: { ang: [14, 4] }, leg2: { to: [96, 148] } },
+    b: { hip: [96, 86], lean: 28, arm: { to: [150, 66] }, leg: { ang: [-38, -46] }, leg2: { to: [96, 148] } },
+    say: ["Sweep your leg back and squeeze", "Return slowly"], hot: ["hip", "thigh"], cable: [170, 146], cableToFoot: true, hold: 0.9,
+    props: [[170, 10, 170, 150, 6], [152, 66, 170, 66, 5]],
+  },
+  "db-reverse-lunge": {
+    a: { hip: [104, 85], lean: 2, arm: { rel: [0, 43] }, leg: { to: [108, 148] }, leg2: { to: [100, 148] } },
+    b: { hip: [92, 113], lean: 6, arm: { rel: [0, 43] }, leg: { to: [108, 148] }, leg2: { to: [60, 146] } },
+    say: ["Step back and lower", "Push through your front heel"], hot: ["thigh", "hip"], held: "dbSide",
   },
   "side-lying-raise": {
     a: { hip: [100, 134], lean: -90, arm: { pts: [[74, 126], [95, 129]] }, arm2: { pts: [[42, 147], [26, 141]] }, leg: { ang: [90, 90] }, leg2: { pts: [[131, 141], [155, 147]] } },
@@ -233,6 +245,42 @@ export const MOTIONS: Record<string, Motion> = {
   "db-overhead-triceps": {
     a: { hip: stand, lean: 0, arm: { ang: [172, 292] }, leg: feet }, b: { hip: stand, lean: 0, arm: { ang: [176, 184] }, leg: feet },
     say: ["Straighten your arms", "Lower behind your head"], hot: ["upperArm"], held: "dbUp", oneWeight: true,
+  },
+
+  "ab-crunch-machine": {
+    a: { hip: [82, 110], lean: -6, arm: { rel: [16, -10] }, leg: { to: [112, 148] } },
+    b: { hip: [82, 110], lean: 38, arm: { rel: [18, 2] }, leg: { to: [112, 148] } },
+    say: ["Curl your ribs to your hips", "Come back up slowly"], hot: ["torso"], lever: [58, 26], props: seatedBack,
+  },
+  "cable-crunch": {
+    a: { hip: [84, 112], lean: 10, arm: { rel: [16, -12] }, leg: { pts: [[86, 146], [54, 147]] } },
+    b: { hip: [82, 112], lean: 72, head: 105, arm: { rel: [18, 2] }, leg: { pts: [[86, 146], [54, 147]] } },
+    say: ["Curl your elbows to your thighs", "Rise slowly"], hot: ["torso"], cable: [150, -12], held: "bar",
+    props: [[190, -12, 190, 150, 6], [150, -12, 190, -12, 5]],
+  },
+  "db-crunch": {
+    a: { hip: [104, 143], lean: -90, arm: { rel: [18, -12] }, leg: lyingFeet },
+    b: { hip: [104, 143], lean: -66, head: -42, arm: { rel: [20, -6] }, leg: lyingFeet },
+    say: ["Lift your shoulder blades", "Lower slowly"], hot: ["torso"], held: "dbEnd", oneWeight: true,
+  },
+  "cable-woodchop": {
+    view: "front",
+    a: { hip: [110, 84.8], lean: 3, arm: { to: [136, 24] }, arm2: { to: [138, 24] }, ...frontLegs },
+    b: { hip: [110, 84.8], lean: -4, arm: { to: [90, 82] }, arm2: { to: [92, 80] }, ...frontLegs },
+    say: ["Pull down across your body", "Return slowly"], hot: ["torso"], cable: [196, 4], held: "bar", oneWeight: true,
+    props: [[196, -10, 196, 150, 6]],
+  },
+  "pallof-press": {
+    a: { hip: stand, lean: 0, arm: { rel: [14, 12] }, leg: feet },
+    b: { hip: stand, lean: 0, arm: { rel: [43, 8] }, leg: feet },
+    say: ["Press straight out, don't turn", "Back to your chest"], hot: ["torso"], cable: [124, 54], held: "bar", oneWeight: true, hold: 1.4,
+    props: [[124, -6, 124, 150, 6]],
+  },
+  "db-russian-twist": {
+    view: "front",
+    a: { hip: [110, 136], lean: -4, arm: { to: [84, 116] }, arm2: { to: [88, 118] }, leg: { pts: [[95, 116], [99, 147]] }, leg2: { pts: [[125, 116], [121, 147]] } },
+    b: { hip: [110, 136], lean: 4, arm: { to: [132, 118] }, arm2: { to: [136, 116] }, leg: { pts: [[95, 116], [99, 147]] }, leg2: { pts: [[125, 116], [121, 147]] } },
+    say: ["Turn to one side", "Turn to the other side"], hot: ["torso"], held: "dbSide", oneWeight: true,
   },
 
   "dead-bug": {

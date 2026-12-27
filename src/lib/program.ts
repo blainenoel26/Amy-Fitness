@@ -74,6 +74,7 @@ interface Block {
   title: string;
   items: { id: string; role: Role }[]; // more than one = alternate in the same spot
   minLength?: SessionLength;
+  maxSets?: number; // keeps slower one-side-at-a-time moves from overrunning
 }
 
 export interface Day {
@@ -90,7 +91,7 @@ const extra = (minLength: SessionLength, ...ids: string[]): Block => ({
   minLength,
   items: ids.map((id) => ({ id, role: "accessory" as const })),
 });
-const core = (...ids: string[]): Block => ({ title: "Core", items: ids.map((id) => ({ id, role: "core" as const })) });
+const core = (...ids: string[]): Block => ({ title: "Abs", items: ids.map((id) => ({ id, role: "core" as const })) });
 
 // Day ids are unique to this app because the database is shared.
 export const DAYS: Day[] = [
@@ -98,22 +99,22 @@ export const DAYS: Day[] = [
     id: "amy-a",
     letter: "A",
     name: "Legs, Chest & Back",
-    focus: "Thighs, glutes, chest, back, shoulders, arms",
-    blocks: [main("leg-press"), main("chest-press"), main("cable-row"), main("db-rdl"), extra(45, "db-lateral-raise", "db-curl"), extra(60, "hip-abduction"), core("dead-bug", "side-plank")],
+    focus: "Thighs, glutes, chest, back, arms, abs",
+    blocks: [main("leg-press"), main("chest-press"), main("cable-row"), main("db-rdl"), extra(45, "db-lateral-raise", "db-curl"), extra(60, "glute-kickback"), core("ab-crunch-machine"), core("cable-woodchop")],
   },
   {
     id: "amy-b",
     letter: "B",
     name: "Glutes, Back & Arms",
-    focus: "Glutes, back of thighs, back, upper chest, triceps",
-    blocks: [main("kb-deadlift"), main("lat-pulldown"), main("db-hip-thrust"), main("db-incline-press"), extra(45, "leg-curl"), extra(45, "triceps-pushdown"), extra(60, "face-pull"), core("bird-dog", "plank")],
+    focus: "Glutes, back of thighs, back, arms, abs",
+    blocks: [main("kb-deadlift"), main("lat-pulldown"), main("db-hip-thrust"), main("db-incline-press"), extra(45, "leg-curl"), extra(45, "triceps-pushdown"), extra(60, "face-pull"), core("cable-crunch"), core("db-russian-twist")],
   },
   {
     id: "amy-c",
     letter: "C",
-    name: "Full Body & Shoulders",
-    focus: "Thighs, glutes, shoulders, back, waist",
-    blocks: [main("goblet-squat"), main("db-shoulder-press"), main("db-row"), { ...main("db-step-up"), minLength: 45 }, extra(45, "hip-abduction"), extra(60, "leg-extension"), extra(60, "db-hammer-curl"), core("suitcase-carry", "dead-bug")],
+    name: "Legs, Glutes & Arms",
+    focus: "Thighs, glutes, shoulders, back, arms, abs",
+    blocks: [main("goblet-squat"), main("db-shoulder-press"), main("db-row"), { ...main("db-step-up"), maxSets: 2 }, { ...extra(45, "db-reverse-lunge"), maxSets: 2 }, { ...extra(45, "db-hammer-curl", "db-overhead-triceps"), maxSets: 2 }, extra(60, "leg-extension"), core("db-crunch"), core("pallof-press")],
   },
 ];
 
@@ -123,9 +124,9 @@ export function getDay(id: string) {
 
 export type SessionLength = 30 | 45 | 60;
 export const LENGTHS: { value: SessionLength; label: string; hint: string }[] = [
-  { value: 30, label: "30 min", hint: "The main lifts and a round of core" },
+  { value: 30, label: "30 min", hint: "The main lifts and a round of abs" },
   { value: 45, label: "45 min", hint: "The standard workout, with a toning extra or two" },
-  { value: 60, label: "60 min", hint: "Everything, with more extras and core" },
+  { value: 60, label: "60 min", hint: "Everything, with more extras and abs" },
 ];
 const LENGTH_ADJ: Record<SessionLength, { main: number; accessory: number; core: number }> = {
   30: { main: 0, accessory: 0, core: 1 },
@@ -179,6 +180,7 @@ export function buildSteps(day: Day, info: WeekInfo, { length, equipment, swaps 
     const roundsFor = (role: Role) => {
       let n = role === "core" ? adj.core : info.phase.roles[role].sets + adj[role];
       if (role !== "core") n = Math.max(2, n);
+      if (block.maxSets) n = Math.min(n, block.maxSets);
       if (info.firstWeek || info.deload) n = Math.max(role === "core" ? 1 : 2, n - 1);
       return n;
     };
@@ -258,7 +260,7 @@ export const PRINCIPLES = [
   { title: "Machines count", body: "Studies comparing machines with free weights find similar muscle growth. Machines guide the movement for you, dumbbells add balance and control, and this plan uses both. You never need a barbell." },
   { title: "“Reps left” tells you if the weight is right", body: "At the end of a set, ask how many more you could have done with good form. The plan starts at 3 or 4 left and works toward 1 or 2. You don't need to go until you can't move." },
   { title: "Weights follow how it feels", body: "After each exercise the app asks how it felt. “Easy” moves the weight up next time, “Too hard” brings it down, and two “Just right” sessions in a row nudge it up." },
-  { title: "Three days, whole body", body: "Each workout covers your whole body, so every major muscle gets trained at least twice a week even if life gets in the way of one session." },
+  { title: "Three days, whole body", body: "Each workout covers your whole body, with extra work for your glutes, legs, arms and abs. Legs, back and abs come up every time, so missing a day never means missing them for the week." },
   { title: "Some soreness is normal", body: "Feeling stiff for a day or two is common in the first couple of weeks and fades as you get used to it. The first week has fewer sets for that reason. Sharp or joint pain is different: stop that exercise and swap it." },
   { title: "Eat to support it", body: "Muscle needs food to grow. Regular meals with some protein in each will help you see results, so this isn't a program to eat less on." },
 ];

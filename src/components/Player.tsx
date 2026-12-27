@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import MotionDemo from "@/components/Motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EXERCISES, canDo, gearText, videoUrl } from "@/lib/exercises";
+import { EXERCISES, canDo, gearText, videoUrl, type Exercise } from "@/lib/exercises";
 import { SWITCH_SECONDS, buildSteps, estimateMinutes, getDay, weekInfo, workSeconds, type SessionLength, type SetStep, type Step } from "@/lib/program";
 import { convert, fmt, stepWeight, suggest } from "@/lib/progression";
 import { currentWeek, lastSetsFor, saveSession, updateSettings, useStore, uuid, type Feel, type SetLog } from "@/lib/store";
@@ -365,9 +365,36 @@ export default function Player({ dayId }: { dayId: string }) {
     router.push("/");
   };
 
+  // One tap after an exercise decides its next weight.
+  const feelCard = (e: Exercise) => (
+    <div className="card feature">
+      <b>How did {e.name} feel?</b>
+      <div className="feel">
+        {(
+          [
+            ["easy", "Easy"],
+            ["right", "Just right"],
+            ["hard", "Too hard"],
+          ] as const
+        ).map(([v, label]) => (
+          <button
+            key={v}
+            className={active.feel[e.id] === v ? "on" : ""}
+            aria-pressed={active.feel[e.id] === v}
+            onClick={() => setActive((a) => (a ? { ...a, feel: { ...a.feel, [e.id]: v } } : a))}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="small muted">This picks your weight for next time.</div>
+    </div>
+  );
+
   // ---------- finished ----------
   if (!step) {
     const entries = Object.values(active.entries);
+    const finalSet = steps.filter((x): x is SetStep => x.kind === "set").at(-1);
     const wentUp = [...new Set(entries.map((e) => e.exerciseId))].filter((id) => {
       const best = Math.max(...entries.filter((e) => e.exerciseId === id).map((e) => e.weight ?? 0));
       const prev = lastSetsFor(sessions, id);
@@ -431,6 +458,8 @@ export default function Player({ dayId }: { dayId: string }) {
               <span className="small muted">{wentUp.map((id) => EXERCISES[id].name).join(", ")}</span>
             </div>
           )}
+          {/* The last exercise has no rest screen, so ask here. */}
+          {finalSet?.ex.weighted && !finalSet.deload && active.entries[finalSet.key] && feelCard(finalSet.ex)}
           <p className="muted small">Cool down with 2 or 3 minutes of easy walking, then a gentle thigh and chest stretch.</p>
           <button className="btn primary block" onClick={finish}>
             Save workout
@@ -616,30 +645,7 @@ export default function Player({ dayId }: { dayId: string }) {
             {s.closes ? "Next station ›" : "Skip rest ›"}
           </button>
         </div>
-        {askFeel && (
-          <div className="card feature">
-            <b>How did {exercise.name} feel?</b>
-            <div className="feel">
-              {(
-                [
-                  ["easy", "Easy"],
-                  ["right", "Just right"],
-                  ["hard", "Too hard"],
-                ] as const
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  className={active.feel[exercise.id] === v ? "on" : ""}
-                  aria-pressed={active.feel[exercise.id] === v}
-                  onClick={() => setActive((a) => (a ? { ...a, feel: { ...a.feel, [exercise.id]: v } } : a))}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="small muted">This picks your weight for next time.</div>
-          </div>
-        )}
+        {askFeel && feelCard(exercise)}
         {nextSet && nextEx && (
           <div className="card next-up">
             <div className="small muted">{s.closes ? "Next station" : "Up next"}</div>
