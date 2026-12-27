@@ -326,9 +326,9 @@ const LIST: Exercise[] = [
     swaps: ["db-curl"],
   },
   {
-    id: "biceps-machine", name: "Independent Biceps Curl", gear: ["machine"], muscles: "Front of arms (biceps)", pattern: "Arms", weighted: true, mode: "reps", start: 10, inc: LIGHT_STACK,
-    setup: ["Each arm moves on its own, so set the same weight for both", "Set the seat so the backs of your arms rest flat on the pad", "Line your elbows up with the machine's pivot point"],
-    cues: ["Curl both handles up toward your shoulders", "Squeeze for a second at the top", "Lower slowly until your arms are almost straight"],
+    id: "biceps-machine", name: "Dependent Curl (Biceps)", gear: ["machine"], muscles: "Front of arms (biceps)", pattern: "Arms", weighted: true, mode: "reps", start: 10, inc: LIGHT_STACK,
+    setup: ["Set the seat so the backs of your arms rest flat on the pad", "Line your elbows up with the machine's pivot point"],
+    cues: ["Curl the bar up toward your shoulders, pulling evenly with both arms", "Squeeze for a second at the top", "Lower slowly until your arms are almost straight"],
     avoid: "Lifting your elbows or shoulders off the pad",
     swaps: ["cable-row", "lat-pulldown"], home: "db-curl",
   },
