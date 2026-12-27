@@ -1,8 +1,6 @@
-// Exercise library for Amy's App. Machines, dumbbells, cables and a few
-// kettlebell moves; deliberately no barbell lifts. `swaps` are ordered
-// fallbacks, used when a machine is taken or when training at home, so every
-// machine or cable move must lead to at least one move needing only dumbbells
-// or body weight.
+// Exercise library for Amy's App. Her workouts use only the machines in her
+// section of the gym (GYM_IDS). `home` is the stand-in for "At home today".
+// Everything else is kept so older workouts in History still show their names.
 
 export type Gear = "machine" | "cable" | "db" | "kb" | "bench" | "box";
 export type Role = "main" | "accessory" | "core";
@@ -15,14 +13,16 @@ export interface Exercise {
   muscles: string; // plain language
   pattern: string;
   weighted: boolean;
-  hidden?: boolean; // retired: kept only so old workouts still show its name
   pair?: boolean; // two dumbbells, each at the logged weight
   mode: Mode;
   perSide?: boolean;
   setup: string[]; // how to get into position / adjust the machine
   cues: string[];
   avoid: string;
-  swaps: string[];
+  swaps: string[]; // offered when a machine is taken, best match first
+  mat?: boolean; // done on a mat, no equipment
+  home?: string; // dumbbell or mat stand-in
+  cardio?: Record<30 | 45 | 60, number>; // seconds, by session length
   start?: number; // cautious first-time weight in lb (a guess to adjust, not a target)
   inc?: { lb: number; kg: number }; // one step up or down
   fixedTarget?: [string, string, string]; // core reps per phase
@@ -46,7 +46,18 @@ const LIST: Exercise[] = [
     ],
     cues: ["Lower back and hips stay against the pad", "Push through your whole foot", "Straighten your legs but stop just before your knees lock", "Come back slowly, about 2 seconds"],
     avoid: "Locking your knees or letting your hips roll off the seat",
-    swaps: ["goblet-squat", "db-split-squat", "bodyweight-squat"],
+    swaps: ["leg-extension"], home: "goblet-squat",
+  },
+  {
+    id: "leg-press-high", name: "Leg Press, Feet High", gear: ["machine"], muscles: "Glutes, back of thighs", pattern: "Glutes", weighted: true, mode: "reps", start: 50, inc: STACK,
+    setup: [
+      "Same machine as the regular leg press",
+      "Place your feet near the top of the plate, a little wider than your hips",
+      "Slide the seat so your knees are bent to about 90° at the start",
+    ],
+    cues: ["Lower back and hips stay against the pad", "Push through your heels and squeeze your glutes", "Stop just before your knees lock", "Come back slowly, about 2 seconds"],
+    avoid: "Letting your hips roll up off the seat at the bottom",
+    swaps: ["glute-bridge", "leg-press"], home: "db-split-squat",
   },
   {
     id: "goblet-squat", name: "Goblet Squat", gear: ["db"], muscles: "Thighs, glutes, core", pattern: "Legs", weighted: true, mode: "reps", start: 10, inc: DB,
@@ -81,14 +92,21 @@ const LIST: Exercise[] = [
     setup: ["Move the back pad until your knees line up with the machine's pivot point", "Ankle pad rests just above your feet"],
     cues: ["Hold the handles and sit tall", "Straighten your legs smoothly and pause for a second", "Lower slowly"],
     avoid: "Kicking the weight up with a swing",
-    swaps: ["bodyweight-squat", "db-split-squat"],
+    swaps: ["leg-press"], home: "bodyweight-squat",
   },
   {
     id: "leg-curl", name: "Seated Leg Curl", gear: ["machine"], muscles: "Back of thighs", pattern: "Legs", weighted: true, mode: "reps", start: 30, inc: STACK,
     setup: ["Move the back pad until your knees line up with the machine's pivot point", "Bring the thigh pad down so it's snug", "Only a lying version? It works the same way"],
     cues: ["Pull your heels down and under you", "Pause for a second", "Let the weight return slowly"],
     avoid: "Lifting your hips off the seat",
-    swaps: ["heel-walkout", "db-glute-bridge"],
+    swaps: ["prone-leg-curl"], home: "heel-walkout",
+  },
+  {
+    id: "prone-leg-curl", name: "Prone Leg Curl", gear: ["machine"], muscles: "Back of thighs", pattern: "Legs", weighted: true, mode: "reps", start: 20, inc: LIGHT_STACK,
+    setup: ["Lie face down with your knees just past the edge of the pad", "Set the ankle pad so it rests just above your heels", "Line your knees up with the machine's pivot point"],
+    cues: ["Hold the handles and press your hips into the pad", "Curl your heels toward your butt", "Pause for a second, then lower slowly"],
+    avoid: "Letting your hips lift off the pad",
+    swaps: ["leg-curl"], home: "heel-walkout",
   },
   {
     id: "heel-walkout", name: "Bridge Heel Walkout", gear: [], muscles: "Back of thighs, glutes", pattern: "Legs", weighted: false, mode: "reps",
@@ -126,18 +144,25 @@ const LIST: Exercise[] = [
     swaps: ["db-hip-thrust", "heel-walkout"],
   },
   {
-    id: "hip-abduction", hidden: true, name: "Hip Abduction Machine", gear: ["machine"], muscles: "Side of hips and glutes", pattern: "Hips", weighted: true, mode: "reps", start: 40, inc: STACK,
+    id: "glute-bridge", name: "Mat Glute Bridge", gear: [], mat: true, muscles: "Glutes", pattern: "Glutes", weighted: false, mode: "reps", fixedTarget: ["12", "15", "20"],
+    setup: ["Lie on a mat, knees bent, feet flat and hip-width apart"],
+    cues: ["Push through your heels and lift your hips", "Squeeze your glutes for 2 seconds at the top", "Lower slowly"],
+    avoid: "Arching your lower back to get higher",
+    swaps: ["side-lying-raise"],
+  },
+  {
+    id: "hip-abduction", name: "Hip Abduction Machine", gear: ["machine"], muscles: "Side of hips and glutes", pattern: "Hips", weighted: true, mode: "reps", start: 40, inc: STACK,
     setup: ["Pads go on the outside of your knees", "Use the lever to bring the pads together before you sit back"],
     cues: ["Press your knees apart", "Pause for a second at the widest point", "Return slowly without letting the weights bang"],
     avoid: "Rocking your body to get the weight moving",
     swaps: ["side-lying-raise"],
   },
   {
-    id: "side-lying-raise", name: "Side-Lying Leg Raise", gear: [], muscles: "Side of hips and glutes", pattern: "Hips", weighted: false, mode: "reps", perSide: true,
+    id: "side-lying-raise", name: "Side-Lying Leg Raise", gear: [], mat: true, muscles: "Side of hips and glutes", pattern: "Hips", weighted: false, mode: "reps", perSide: true,
     setup: ["Lie on your side in a straight line, bottom knee bent for balance"],
     cues: ["Lift the top leg slightly behind you", "Toes point forward, not up", "Lower slowly"],
     avoid: "Rolling backward",
-    swaps: ["glute-kickback", "db-glute-bridge"],
+    swaps: ["glute-bridge"],
   },
 
   {
@@ -157,11 +182,25 @@ const LIST: Exercise[] = [
 
   // ---------- Chest and shoulders ----------
   {
-    id: "chest-press", name: "Machine Chest Press", gear: ["machine"], muscles: "Chest, front of shoulders, triceps", pattern: "Push", weighted: true, mode: "reps", start: 20, inc: LIGHT_STACK,
+    id: "chest-press", name: "Chest Press", gear: ["machine"], muscles: "Chest, front of shoulders, triceps", pattern: "Push", weighted: true, mode: "reps", start: 20, inc: LIGHT_STACK,
     setup: ["Set the seat height so the handles are level with the middle of your chest", "Some machines have a foot lever that brings the handles forward for you"],
     cues: ["Shoulder blades back against the pad", "Press out smoothly until arms are nearly straight", "Come back slowly until you feel a light stretch"],
     avoid: "Shrugging your shoulders toward your ears",
-    swaps: ["db-bench-press", "db-floor-press", "incline-push-up"],
+    swaps: ["chest-fly"], home: "db-floor-press",
+  },
+  {
+    id: "chest-fly", name: "Pec Fly", gear: ["machine"], muscles: "Chest, front of shoulders", pattern: "Push", weighted: true, mode: "reps", start: 20, inc: LIGHT_STACK,
+    setup: ["Set the seat so the handles are level with the middle of your chest", "Set the arms so you feel only a light stretch at the start"],
+    cues: ["Back flat against the pad, elbows slightly bent", "Bring your hands together like you're hugging a big tree", "Pause, then open slowly"],
+    avoid: "Letting your arms go far behind your shoulders",
+    swaps: ["chest-press"], home: "incline-push-up",
+  },
+  {
+    id: "lateral-raise-machine", name: "Lateral Raise Machine", gear: ["machine"], muscles: "Shoulders", pattern: "Shoulders", weighted: true, mode: "reps", start: 10, inc: LIGHT_STACK,
+    setup: ["Set the seat so your shoulders line up with the machine's pivot points", "Rest your arms against the pads and hold the handles lightly"],
+    cues: ["Lift out to the sides, leading with your elbows", "Stop at shoulder height", "Lower slowly"],
+    avoid: "Shrugging your shoulders toward your ears",
+    swaps: ["shoulder-press-machine"], home: "db-lateral-raise",
   },
   {
     id: "db-bench-press", name: "Dumbbell Bench Press", gear: ["db", "bench"], muscles: "Chest, shoulders, triceps", pattern: "Push", weighted: true, pair: true, mode: "reps", start: 8, inc: DB,
@@ -199,11 +238,11 @@ const LIST: Exercise[] = [
     swaps: ["db-standing-press", "shoulder-press-machine"],
   },
   {
-    id: "shoulder-press-machine", name: "Machine Shoulder Press", gear: ["machine"], muscles: "Shoulders, triceps", pattern: "Push", weighted: true, mode: "reps", start: 10, inc: LIGHT_STACK,
+    id: "shoulder-press-machine", name: "Shoulder Press", gear: ["machine"], muscles: "Shoulders, triceps", pattern: "Push", weighted: true, mode: "reps", start: 10, inc: LIGHT_STACK,
     setup: ["Set the seat so the handles are level with your shoulders"],
     cues: ["Back against the pad", "Press up smoothly", "Lower slowly to shoulder height"],
     avoid: "Shrugging",
-    swaps: ["db-shoulder-press", "db-standing-press"],
+    swaps: ["lateral-raise-machine"], home: "db-standing-press",
   },
   {
     id: "db-standing-press", name: "Standing Dumbbell Press", gear: ["db"], muscles: "Shoulders, triceps, core", pattern: "Push", weighted: true, pair: true, mode: "reps", start: 5, inc: DB,
@@ -222,18 +261,18 @@ const LIST: Exercise[] = [
 
   // ---------- Back ----------
   {
-    id: "cable-row", name: "Seated Cable Row", gear: ["cable"], muscles: "Middle of back, biceps", pattern: "Pull", weighted: true, mode: "reps", start: 30, inc: LIGHT_STACK,
-    setup: ["Clip on the V-shaped handle", "Feet on the plates, knees slightly bent", "A seated row machine is just as good"],
-    cues: ["Sit tall", "Pull the handle to your belly button", "Squeeze your shoulder blades together", "Let your arms reach forward slowly"],
+    id: "cable-row", name: "Seated Row", gear: ["cable"], muscles: "Middle of back, biceps", pattern: "Pull", weighted: true, mode: "reps", start: 30, inc: LIGHT_STACK,
+    setup: ["If there is a chest pad, set it so you can just reach the handles with straight arms", "Set the seat so the handles are level with your lower ribs", "No chest pad? Feet on the plates, knees slightly bent"],
+    cues: ["Sit tall", "Pull the handles toward your lower ribs", "Squeeze your shoulder blades together", "Let your arms reach forward slowly"],
     avoid: "Rocking back and forth",
-    swaps: ["db-row", "db-bent-row"],
+    swaps: ["lat-pulldown"], home: "db-bent-row",
   },
   {
     id: "lat-pulldown", name: "Lat Pulldown", gear: ["cable"], muscles: "Back, biceps", pattern: "Pull", weighted: true, mode: "reps", start: 40, inc: LIGHT_STACK,
     setup: ["Set the thigh pad snug so you stay in the seat", "Hold the bar a bit wider than your shoulders, then sit down with it"],
     cues: ["Lean back slightly, chest up", "Pull your elbows down toward your back pockets", "Bar comes to your upper chest", "Let it rise slowly"],
     avoid: "Pulling the bar behind your neck",
-    swaps: ["db-pullover", "db-row", "db-bent-row"],
+    swaps: ["cable-row"], home: "db-pullover",
   },
   {
     id: "db-row", name: "One-Arm Dumbbell Row", gear: ["db", "bench"], muscles: "Back, biceps", pattern: "Pull", weighted: true, mode: "reps", perSide: true, start: 10, inc: DB,
@@ -287,11 +326,25 @@ const LIST: Exercise[] = [
     swaps: ["db-curl"],
   },
   {
+    id: "biceps-machine", name: "Independent Biceps Curl", gear: ["machine"], muscles: "Front of arms (biceps)", pattern: "Arms", weighted: true, mode: "reps", start: 10, inc: LIGHT_STACK,
+    setup: ["Each arm moves on its own, so set the same weight for both", "Set the seat so the backs of your arms rest flat on the pad", "Line your elbows up with the machine's pivot point"],
+    cues: ["Curl both handles up toward your shoulders", "Squeeze for a second at the top", "Lower slowly until your arms are almost straight"],
+    avoid: "Lifting your elbows or shoulders off the pad",
+    swaps: ["cable-row", "lat-pulldown"], home: "db-curl",
+  },
+  {
     id: "triceps-pushdown", name: "Cable Triceps Pushdown", gear: ["cable"], muscles: "Back of arms (triceps)", pattern: "Arms", weighted: true, mode: "reps", start: 15, inc: LIGHT_STACK,
     setup: ["Set the cable at the top with the rope or short straight handle", "Stand close, elbows tucked by your ribs"],
     cues: ["Push down until your arms are straight", "Only your forearms move", "Let it rise slowly to chest height"],
     avoid: "Elbows drifting forward",
-    swaps: ["db-overhead-triceps"],
+    swaps: ["triceps-press"],
+  },
+  {
+    id: "triceps-press", name: "Triceps Press Machine", gear: ["machine"], muscles: "Back of arms (triceps)", pattern: "Arms", weighted: true, mode: "reps", start: 20, inc: LIGHT_STACK,
+    setup: ["Set the seat so the handles are by your ribs and your elbows are bent to about 90°", "Sit back against the pad. Buckle the belt if there is one"],
+    cues: ["Keep your elbows close to your sides", "Press down until your arms are nearly straight", "Let the handles rise slowly"],
+    avoid: "Shrugging your shoulders toward your ears",
+    swaps: ["chest-press", "shoulder-press-machine"], home: "db-overhead-triceps",
   },
   {
     id: "db-overhead-triceps", name: "Dumbbell Overhead Triceps", gear: ["db"], muscles: "Back of arms (triceps)", pattern: "Arms", weighted: true, mode: "reps", start: 8, inc: SMALL_DB,
@@ -307,7 +360,42 @@ const LIST: Exercise[] = [
     setup: ["Set the seat so the pads or handles are level with your shoulders", "Hook your feet behind the foot pads if there are any"],
     cues: ["Breathe out and curl your ribs toward your hips", "Let your abs do the work and keep your arms relaxed", "Come back up slowly"],
     avoid: "Pulling with your arms or yanking your neck",
-    swaps: ["cable-crunch", "db-crunch"],
+    swaps: ["mat-crunch", "reverse-crunch"], home: "db-crunch",
+  },
+  {
+    id: "rotary-torso", name: "Rotary Torso", gear: ["machine"], muscles: "Sides of waist, abs", pattern: "Abs", weighted: true, mode: "reps", perSide: true, start: 15, inc: LIGHT_STACK, fixedTarget: ["10", "10", "12"],
+    setup: ["Set the starting position to a small, comfortable twist", "Sit tall with your chest against the pads and your knees held snugly", "After one side, move the start position to the other side"],
+    cues: ["Turn slowly using your waist, not your arms", "Stop where it feels comfortable", "Return slowly"],
+    avoid: "Heavy weight or fast twisting. Light and slow is best for your back",
+    swaps: ["bicycle-crunch"], home: "db-russian-twist",
+  },
+  {
+    id: "mat-crunch", name: "Mat Crunch", gear: [], mat: true, muscles: "Front of abs", pattern: "Abs", weighted: false, mode: "reps", fixedTarget: ["12", "15", "20"],
+    setup: ["Lie on a mat, knees bent, feet flat", "Fingertips lightly behind your ears"],
+    cues: ["Breathe out and lift your shoulder blades off the mat", "Pause for a second", "Lower slowly"],
+    avoid: "Pulling on your neck",
+    swaps: ["reverse-crunch", "bicycle-crunch"],
+  },
+  {
+    id: "reverse-crunch", name: "Reverse Crunch", gear: [], mat: true, muscles: "Lower abs", pattern: "Abs", weighted: false, mode: "reps", fixedTarget: ["8", "10", "12"],
+    setup: ["Lie on a mat with your arms by your sides", "Lift your feet so your knees are above your hips"],
+    cues: ["Breathe out and curl your knees toward your chest", "Let your hips lift just off the mat", "Lower slowly"],
+    avoid: "Swinging your legs for momentum",
+    swaps: ["mat-crunch", "bicycle-crunch"],
+  },
+  {
+    id: "bicycle-crunch", name: "Bicycle Crunch", gear: [], mat: true, muscles: "Abs, sides of waist", pattern: "Abs", weighted: false, mode: "reps", fixedTarget: ["12", "16", "20"],
+    setup: ["Lie on a mat, fingertips lightly behind your ears", "Lift your feet and bend your knees"],
+    cues: ["Turn one shoulder toward the opposite knee as the other leg reaches out", "Switch sides slowly", "Each side counts as one rep"],
+    avoid: "Rushing or pulling on your neck. Slower is harder and better",
+    swaps: ["mat-crunch", "reverse-crunch"],
+  },
+  {
+    id: "hanging-leg-raise", name: "Hanging Knee Lift", gear: ["machine"], muscles: "Lower abs, front of hips", pattern: "Abs", weighted: false, mode: "reps", fixedTarget: ["6", "8", "10"],
+    setup: ["Use the step to reach the straps, and slide your upper arms into them", "Hold the top of the straps and let your legs hang", "Keep your knees bent. That's the beginner version"],
+    cues: ["Press your shoulders down, away from your ears", "Breathe out and lift your knees to hip height", "Lower slowly, without swinging", "Do as many as you can with control, even if it's only 3 or 4"],
+    avoid: "Swinging your legs to get them up",
+    swaps: ["reverse-crunch", "mat-crunch"], home: "db-crunch",
   },
   {
     id: "cable-crunch", name: "Kneeling Cable Crunch", gear: ["cable"], muscles: "Front of abs", pattern: "Abs", weighted: true, mode: "reps", start: 20, inc: LIGHT_STACK, fixedTarget: ["12", "12", "15"],
@@ -347,60 +435,75 @@ const LIST: Exercise[] = [
 
   // ---------- Retired core moves ----------
   {
-    id: "dead-bug", hidden: true, name: "Dead Bug", gear: [], muscles: "Deep core", pattern: "Core", weighted: false, mode: "reps", perSide: true, fixedTarget: ["6", "8", "10"],
+    id: "dead-bug", name: "Dead Bug", gear: [], muscles: "Deep core", pattern: "Core", weighted: false, mode: "reps", perSide: true, fixedTarget: ["6", "8", "10"],
     setup: ["On your back, arms up, knees over hips"],
     cues: ["Press your lower back into the mat", "Reach the opposite arm and leg away", "Breathe out as you reach"],
     avoid: "Lower back lifting off the mat. Reach less far if it does",
     swaps: ["bird-dog"],
   },
   {
-    id: "bird-dog", hidden: true, name: "Bird Dog", gear: [], muscles: "Core, lower back, glutes", pattern: "Core", weighted: false, mode: "reps", perSide: true, fixedTarget: ["6", "8", "10"],
+    id: "bird-dog", name: "Bird Dog", gear: [], muscles: "Core, lower back, glutes", pattern: "Core", weighted: false, mode: "reps", perSide: true, fixedTarget: ["6", "8", "10"],
     setup: ["On hands and knees, back flat"],
     cues: ["Reach the opposite arm and leg out long", "Pause for 2 seconds", "Hips stay level"],
     avoid: "Kicking the leg too high",
     swaps: ["dead-bug"],
   },
   {
-    id: "side-plank", hidden: true, name: "Side Plank", gear: [], muscles: "Side of waist, hips", pattern: "Core", weighted: false, mode: "time", perSide: true, seconds: [15, 25, 35],
+    id: "side-plank", name: "Side Plank", gear: [], muscles: "Side of waist, hips", pattern: "Core", weighted: false, mode: "time", perSide: true, seconds: [15, 25, 35],
     setup: ["On your side, elbow under your shoulder", "Bend your knees to make it easier; straighten your legs when that feels solid"],
     cues: ["Lift your hips in a straight line", "Push the floor away", "Keep breathing"],
     avoid: "Hips sagging",
     swaps: ["plank"],
   },
   {
-    id: "plank", hidden: true, name: "Plank", gear: [], muscles: "Whole core", pattern: "Core", weighted: false, mode: "time", seconds: [20, 30, 45],
+    id: "plank", name: "Plank", gear: [], muscles: "Whole core", pattern: "Core", weighted: false, mode: "time", seconds: [20, 30, 45],
     setup: ["On your forearms, elbows under shoulders", "Knees down is a great place to start"],
     cues: ["One straight line from head to heels, or knees", "Squeeze your glutes", "Keep breathing"],
     avoid: "Hips sagging or piking up",
     swaps: ["dead-bug"],
   },
   {
-    id: "suitcase-carry", hidden: true, name: "Suitcase Carry", gear: ["db"], muscles: "Side of waist, grip, posture", pattern: "Core", weighted: true, mode: "time", perSide: true, start: 15, inc: DB, seconds: [25, 30, 40],
+    id: "suitcase-carry", name: "Suitcase Carry", gear: ["db"], muscles: "Side of waist, grip, posture", pattern: "Core", weighted: true, mode: "time", perSide: true, start: 15, inc: DB, seconds: [25, 30, 40],
     setup: ["One dumbbell in one hand, like a suitcase", "Find a clear path to walk. Marching on the spot works too"],
     cues: ["Walk slowly and tall", "Don't let the weight pull you sideways", "Shoulders level"],
     avoid: "Leaning toward or away from the weight",
     swaps: ["side-plank"],
   },
+
+  // ---------- Cardio ----------
+  {
+    id: "treadmill", name: "Treadmill Incline Walk", gear: ["machine"], muscles: "Glutes, legs, heart", pattern: "Cardio", weighted: false, mode: "time", cardio: { 30: 300, 45: 480, 60: 720 },
+    setup: ["Clip the safety key to your top", "Start flat and slow, then set the incline to about 4 to 6", "Pick a speed where you can still talk, around 2.5 to 3.5"],
+    cues: ["Walk tall and swing your arms", "Push off through your heels", "Slow it down and lower the incline for the last minute"],
+    avoid: "Holding on and leaning back. Lower the incline instead",
+    swaps: ["stair-climber"], home: "brisk-walk",
+  },
+  {
+    id: "stair-climber", name: "Stair Climber", gear: ["machine"], muscles: "Glutes, thighs, heart", pattern: "Cardio", weighted: false, mode: "time", cardio: { 30: 180, 45: 300, 60: 480 },
+    setup: ["Hold the rails as you step on", "Start at a low level, around 2 to 4"],
+    cues: ["Put your whole foot on each step", "Stand tall and push through your heel", "Rest your hands lightly on the rails", "Slow down for the last minute"],
+    avoid: "Leaning your weight on the rails. Lower the level instead",
+    swaps: ["treadmill"], home: "brisk-walk",
+  },
+  {
+    id: "brisk-walk", name: "Brisk Walk", gear: [], muscles: "Legs, heart", pattern: "Cardio", weighted: false, mode: "time", cardio: { 30: 300, 45: 480, 60: 720 },
+    setup: ["Head outside, or march on the spot"],
+    cues: ["Walk tall and swing your arms", "Go fast enough that you breathe harder but can still talk"],
+    avoid: "Slouching or looking down at your phone",
+    swaps: [],
+  },
 ];
 
 export const EXERCISES: Record<string, Exercise> = Object.fromEntries(LIST.map((e) => [e.id, e]));
 
-export interface WarmupMove {
-  name: string;
-  seconds: number;
-  cue: string;
-}
-
-export const WARMUP: WarmupMove[] = [
-  { name: "Easy treadmill walk", seconds: 240, cue: "A brisk, comfortable pace. A bike or elliptical is fine too, and at home just march on the spot" },
-  { name: "Arm circles + shoulder rolls", seconds: 30, cue: "Start small and get bigger, then change direction" },
-  { name: "Sit-to-stand squats", seconds: 30, cue: "Slow and easy, only as deep as feels good" },
-  { name: "Hip hinge practice", seconds: 30, cue: "Hands on hips, push them back, flat back, stand tall" },
+// Everything in Amy's section of the gym, plus cardio
+export const GYM_IDS = [
+  "leg-press", "leg-press-high", "leg-extension", "leg-curl", "prone-leg-curl", "glute-bridge", "side-lying-raise",
+  "ab-crunch-machine", "rotary-torso", "hanging-leg-raise", "mat-crunch", "reverse-crunch", "bicycle-crunch",
+  "biceps-machine", "triceps-press", "shoulder-press-machine", "lateral-raise-machine",
+  "chest-press", "chest-fly", "lat-pulldown", "cable-row", "treadmill", "stair-climber",
 ];
-
-export function videoUrl(ex: Exercise) {
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + " how to for beginners")}`;
-}
+export const HOME_IDS = [...new Set(GYM_IDS.map((id) => EXERCISES[id].home).filter((id): id is string => !!id))];
 
 export type EquipmentSettings = Record<Gear, boolean>;
 
@@ -414,17 +517,14 @@ export const GEAR_LABEL: Record<Gear, string> = {
 };
 
 export function gearText(ex: Exercise) {
-  if (!ex.gear.length) return "Body weight";
+  if (!ex.gear.length) return ex.mat ? "Mat" : "Body weight";
   return ex.gear.map((g) => (g === "db" && !ex.pair ? "Dumbbell" : GEAR_LABEL[g])).join(" + ");
 }
 
-export function canDo(ex: Exercise, eq: EquipmentSettings) {
-  return ex.gear.every((g) => eq[g]);
-}
+export const isHome = (eq: EquipmentSettings) => !eq.machine;
 
-// The exercise itself, else the first swap the available equipment allows.
+// The planned exercise, or its stand-in on an "At home today" day.
 export function resolveExercise(id: string, eq: EquipmentSettings): Exercise {
   const ex = EXERCISES[id];
-  if (canDo(ex, eq)) return ex;
-  return ex.swaps.map((s) => EXERCISES[s]).find((alt) => alt && canDo(alt, eq)) ?? ex;
+  return isHome(eq) && ex.home ? EXERCISES[ex.home] : ex;
 }

@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import MotionDemo from "@/components/Motion";
-import { EXERCISES, gearText, videoUrl } from "@/lib/exercises";
+import { EXERCISES, GYM_IDS, HOME_IDS, gearText } from "@/lib/exercises";
 
 export default function ExercisesPage() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
-  const list = Object.values(EXERCISES).filter((e) => !e.hidden &&
+  const list = [...GYM_IDS, ...HOME_IDS].map((id) => EXERCISES[id]).filter((e) =>
     `${e.name} ${e.muscles} ${e.pattern} ${gearText(e)}`.toLowerCase().includes(q.toLowerCase()),
   );
 
@@ -15,8 +15,10 @@ export default function ExercisesPage() {
     <div className="screen">
       <h1>Exercises</h1>
       <input className="search" placeholder="Search by name, muscle or machine" value={q} onChange={(e) => setQ(e.target.value)} />
-      {list.map((e) => (
-        <div key={e.id} className="card tight">
+      {list.map((e, i) => (
+        <Fragment key={e.id}>
+        {HOME_IDS.includes(e.id) && !HOME_IDS.includes(list[i - 1]?.id) && <h3 className="section">For at-home days</h3>}
+        <div className="card tight">
           <button className="ex-row" onClick={() => setOpen(open === e.id ? null : e.id)}>
             <div>
               <b>{e.name}</b>
@@ -44,15 +46,10 @@ export default function ExercisesPage() {
                 ))}
               </ol>
               <div className="small warn">Avoid: {e.avoid}</div>
-              {e.swaps.length > 0 && (
-                <div className="small muted">Alternatives: {e.swaps.map((s) => EXERCISES[s]?.name).join(", ")}</div>
-              )}
-              <a className="btn ghost sm" href={videoUrl(e)} target="_blank" rel="noreferrer">
-                ▶ Watch form videos
-              </a>
             </div>
           )}
         </div>
+        </Fragment>
       ))}
     </div>
   );

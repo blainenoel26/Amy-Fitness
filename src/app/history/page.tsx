@@ -49,7 +49,7 @@ export default function HistoryPage() {
           const info = weekInfo(s.week);
           const grouped = new Map<string, string[]>();
           for (const set of s.sets) {
-            const v = set.seconds != null ? `${set.seconds}s` : `${set.reps}`;
+            const v = set.seconds != null ? (set.seconds >= 120 ? `${set.seconds / 60} min` : `${set.seconds}s`) : `${set.reps}`;
             const txt = set.weight != null ? `${v}×${fmt(set.weight)}` : v;
             grouped.set(set.exerciseId, [...(grouped.get(set.exerciseId) ?? []), txt]);
           }

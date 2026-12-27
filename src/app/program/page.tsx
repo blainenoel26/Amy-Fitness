@@ -1,7 +1,7 @@
 import { EXERCISES } from "@/lib/exercises";
 import { DAYS, PHASES, PRINCIPLES, SOURCES, buildSteps, estimateMinutes, weekInfo, type Day, type SessionLength } from "@/lib/program";
 
-const ROLE_LABEL = { main: "Main lifts", accessory: "Toning extras" } as const;
+const ROLE_LABEL = { main: "Main", accessory: "Toning" } as const;
 const GYM = { machine: true, cable: true, db: true, kb: true, bench: true, box: true };
 const mins = (d: Day, length: SessionLength) => estimateMinutes(buildSteps(d, weekInfo(5), { length, equipment: GYM }), "normal");
 
@@ -10,7 +10,7 @@ export default function ProgramPage() {
     <div className="screen">
       <h1>Your plan</h1>
       <p className="muted">
-        12 weeks, 3 full-body workouts a week, with a rest day between them when you can (Monday, Wednesday and Friday is a classic). Pick 30, 45 or
+        12 weeks, 3 workouts a week, with a rest day between them when you can (Monday, Wednesday and Friday is a classic). Pick 30, 45 or
         60 minutes before each one. Miss a day? Just pick up where you left off.
       </p>
 
@@ -50,6 +50,11 @@ export default function ProgramPage() {
                 <td>1–3</td>
                 <td colSpan={3}>rounds, by workout length</td>
               </tr>
+              <tr>
+                <td>Cardio</td>
+                <td>1</td>
+                <td colSpan={3}>3 to 12 min, by workout length</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -86,7 +91,6 @@ export default function ProgramPage() {
               </div>
             </div>
           ))}
-          <div className="small muted">Starts with a guided warm-up of about 6 minutes</div>
         </div>
       ))}
 

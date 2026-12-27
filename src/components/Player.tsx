@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import MotionDemo from "@/components/Motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EXERCISES, canDo, gearText, videoUrl, type Exercise } from "@/lib/exercises";
-import { SWITCH_SECONDS, buildSteps, estimateMinutes, getDay, weekInfo, workSeconds, type SessionLength, type SetStep, type Step } from "@/lib/program";
+import { EXERCISES, HOME_IDS, gearText, isHome, type Exercise } from "@/lib/exercises";
+import { SWITCH_SECONDS, buildSteps, estimateMinutes, getDay, weekInfo, workSeconds, type SessionLength, type Step } from "@/lib/program";
 import { convert, fmt, stepWeight, suggest } from "@/lib/progression";
 import { currentWeek, lastSetsFor, saveSession, updateSettings, useStore, uuid, type Feel, type SetLog } from "@/lib/store";
 
@@ -28,7 +28,7 @@ interface Active {
   feel: Record<string, Feel["v"]>;
 }
 
-const K_ACTIVE = "amy.active";
+const K_ACTIVE = "amy.active2"; // renamed when the workouts changed, so an old half-finished one is not resumed
 const GET_READY = 10; // seconds before a set that doesn't follow a rest
 
 function loadActive(dayId: string): Active | null {
@@ -219,7 +219,7 @@ export default function Player({ dayId }: { dayId: string }) {
   const [weight, setWeight] = useState<string>("");
   const [reps, setReps] = useState<number>(0);
 
-  const setStep = step?.kind === "set" ? step : null;
+  const setStep = step ?? null;
   const ex = setStep?.ex ?? null;
   const last = ex ? lastSetsFor(sessions, ex.id) : null;
   const sug = ex && setStep ? suggest(ex, last, settings.feel[ex.id], setStep.repRange, settings.unit, setStep.deload) : null;
@@ -249,14 +249,14 @@ export default function Player({ dayId }: { dayId: string }) {
 
   const startWork = (i: number) => {
     const st = steps[i];
-    if (!st || st.kind === "plan") return;
-    const secs = st.kind === "warmup" ? st.move.seconds : workSeconds(st, settings.pace);
+    if (!st) return;
+    const secs = workSeconds(st, settings.pace);
     setPhase("work");
     timer.start(secs, "work");
     beep(1, 990, 0.15);
   };
 
-  // Move to step i. `flowing` = we're in the automatic flow (after a rest or warm-up move).
+  // Move to step i. `flowing` = we're in the automatic flow (after a rest).
   const enter = (i: number, flowing: boolean) => {
     const target = Math.max(0, Math.min(steps.length, i));
     timer.stop();
@@ -268,12 +268,11 @@ export default function Player({ dayId }: { dayId: string }) {
       return;
     }
     // A new station always waits for a tap: she has to walk over and set up.
-    if (!auto || !flowing || st.kind === "plan" || (st.kind === "set" && st.opens)) {
+    if (!auto || !flowing || st.opens) {
       setPhase("idle");
       return;
     }
-    if (st.kind === "warmup") startWork(target);
-    else if (steps[target - 1]?.kind === "set" && phase === "rest") startWork(target);
+    if (phase === "rest") startWork(target);
     else {
       setPhase("ready");
       timer.start(GET_READY, "ready");
@@ -296,12 +295,6 @@ export default function Player({ dayId }: { dayId: string }) {
   const finishWork = () => {
     timer.stop();
     if (!step) return;
-    if (step.kind === "plan") return;
-    if (step.kind === "warmup") {
-      beep(1, 660);
-      enter(idx + 1, auto);
-      return;
-    }
     commit();
     beep(2, 660);
     if (idx + 1 >= steps.length) {
@@ -322,10 +315,7 @@ export default function Player({ dayId }: { dayId: string }) {
   const begin = () => {
     unlockAudio();
     if (!step) return;
-    if (step.kind === "plan") {
-      enter(idx + 1, false);
-      if (auto) startWork(idx + 1);
-    } else if (step.kind === "warmup" || !auto) startWork(idx);
+    if (!auto) startWork(idx);
     else {
       setPhase("ready");
       timer.start(GET_READY, "ready");
@@ -394,7 +384,7 @@ export default function Player({ dayId }: { dayId: string }) {
   // ---------- finished ----------
   if (!step) {
     const entries = Object.values(active.entries);
-    const finalSet = steps.filter((x): x is SetStep => x.kind === "set").at(-1);
+    const finalSet = steps.at(-1);
     const wentUp = [...new Set(entries.map((e) => e.exerciseId))].filter((id) => {
       const best = Math.max(...entries.filter((e) => e.exerciseId === id).map((e) => e.weight ?? 0));
       const prev = lastSetsFor(sessions, id);
@@ -402,7 +392,7 @@ export default function Player({ dayId }: { dayId: string }) {
     });
     const finish = () => {
       const sets: SetLog[] = steps
-        .filter((s): s is SetStep => s.kind === "set" && !!active.entries[s.key])
+        .filter((s) => !!active.entries[s.key])
         .map((s) => {
           const e = active.entries[s.key];
           return { exerciseId: e.exerciseId, setIndex: s.set, reps: e.reps, weight: e.weight, seconds: e.seconds };
@@ -499,93 +489,16 @@ export default function Player({ dayId }: { dayId: string }) {
     </button>
   );
 
-  // ---------- warm-up ----------
-  if (step.kind === "warmup") {
-    const firstSet = steps.findIndex((s) => s.kind === "set");
-    return (
-      <div className="screen player">
-        {header}
-        <div className="chip">
-          Warm-up {step.index + 1}/{step.total}
-        </div>
-        <h1 className="ex-name">{step.move.name}</h1>
-        <p className="lead">{step.move.cue}</p>
-        <div className={`timer-ring ${timer.paused ? "paused" : ""}`}>{phase === "work" ? clock(timer.left) : clock(step.move.seconds)}</div>
-        {phase === "work" ? (
-          <div className="control-row">
-            {pauseBtn}
-            <button className="btn ghost grow" onClick={finishWork}>
-              Next move ›
-            </button>
-          </div>
-        ) : (
-          <button className="btn primary block" onClick={begin}>
-            ▶ Start
-          </button>
-        )}
-        <button className="btn ghost block" onClick={() => enter(firstSet, auto && phase !== "idle")}>
-          Skip warm-up ››
-        </button>
-      </div>
-    );
-  }
-
-  // ---------- today's plan ----------
-  if (step.kind === "plan") {
-    const stations = steps.filter((x): x is SetStep => x.kind === "set" && x.opens);
-    return (
-      <div className="screen player">
-        {header}
-        <div className="chip">Workout {day.letter}</div>
-        <h1 className="ex-name">Today&apos;s plan</h1>
-        <p className="muted">
-          {info.firstWeek
-            ? "Your first week is short on purpose. Go light, learn the moves, and leave feeling good."
-            : "You don't need to collect anything now. The app takes you to one spot at a time."}
-        </p>
-        <div className="card tight">
-          <div className="weight-row">
-            <span className="block-label sm">☼</span>
-            <span className="grow">Warm-up</span>
-            <span className="small muted">{Math.round(steps.reduce((n, x) => n + (x.kind === "warmup" ? x.move.seconds : 0), 0) / 60)} min</span>
-          </div>
-          {stations.map((st, i) => (
-            <div key={st.key} className="weight-row">
-              <span className="block-label sm">{i + 1}</span>
-              <div className="grow">
-                {steps
-                  .filter((x): x is SetStep => x.kind === "set" && x.station === st.station && x.set === 1)
-                  .map((x) => {
-                    const w = suggest(x.ex, lastSetsFor(sessions, x.ex.id), settings.feel[x.ex.id], x.repRange, settings.unit, x.deload).weight;
-                    return (
-                      <div key={x.key} className="row-between">
-                        <span>{x.ex.name}</span>
-                        <span className="small muted nowrap">{w == null ? "" : `${x.ex.pair ? "2 × " : ""}${fmt(w)} ${settings.unit}`}</span>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-          ))}
-        </div>
-        <button className="btn primary block" onClick={begin}>
-          Start warm-up
-        </button>
-        <p className="small muted center-text">Your progress is saved if you leave and come back.</p>
-      </div>
-    );
-  }
-
   // ---------- set ----------
   const s = step;
   const exercise = s.ex;
-  const nextSet = steps.slice(idx + 1).find((x): x is SetStep => x.kind === "set");
+  const nextSet = steps[idx + 1];
   const nextEx = nextSet?.ex ?? null;
   const weighted = exercise.weighted;
   const timed = s.seconds != null;
-  const order = active.order ?? [...new Set(steps.filter((x): x is SetStep => x.kind === "set").map((x) => x.station))];
+  const order = active.order ?? [...new Set(steps.map((x) => x.station))];
   const stationNum = order.indexOf(s.station) + 1;
-  const nextStation = steps.findIndex((x, i) => i > idx && x.kind === "set" && x.station !== s.station);
+  const nextStation = steps.findIndex((x, i) => i > idx && x.station !== s.station);
   const skipStation = () => enter(nextStation === -1 ? steps.length : nextStation, false);
   // Trade places with the next station. The step index stays put and now
   // points at the first set of the station that moved up.
@@ -669,9 +582,12 @@ export default function Player({ dayId }: { dayId: string }) {
   }
 
   // ---------- ready / work / idle ----------
-  const swapOptions = [EXERCISES[s.plannedId], ...EXERCISES[s.plannedId].swaps.map((id) => EXERCISES[id])].filter(
-    (e) => e.id !== exercise.id,
-  );
+  // Never offer something that is already part of today's workout.
+  const today = new Set(steps.map((x) => x.ex.id));
+  const swapIds = isHome(settings.equipment)
+    ? EXERCISES[EXERCISES[s.plannedId].home ?? s.plannedId].swaps.filter((id) => HOME_IDS.includes(id))
+    : [s.plannedId, ...EXERCISES[s.plannedId].swaps];
+  const swapOptions = swapIds.filter((id) => !today.has(id)).map((id) => EXERCISES[id]);
 
   let sideLabel = "";
   if (phase === "work" && exercise.perSide) {
@@ -683,13 +599,13 @@ export default function Player({ dayId }: { dayId: string }) {
   const ringText =
     phase === "ready" || phase === "work" ? clock(timer.left) : clock(workSeconds(s, settings.pace));
 
-  const swapCard = (
+  const swapCard = swapOptions.length > 0 && (
     <div className="card">
-      <div className="small muted">Works the same muscles</div>
+      <div className="small muted">Use this instead</div>
       {swapOptions.map((o) => (
         <button key={o.id} className="swap-opt" onClick={() => pickSwap(o.id)}>
           <span>{o.name}</span>
-          <span className="small muted">{canDo(o, settings.equipment) ? gearText(o) : `needs ${gearText(o).toLowerCase()}`}</span>
+          <span className="small muted">{o.muscles}</span>
         </button>
       ))}
     </div>
@@ -708,7 +624,27 @@ export default function Player({ dayId }: { dayId: string }) {
       }}
     />
   );
-  const partner = s.opens ? steps.find((x): x is SetStep => x.kind === "set" && x.station === s.station && x.ex.id !== exercise.id) : undefined;
+  const note = settings.notes[exercise.id];
+  const partner = s.opens ? steps.find((x) => x.station === s.station && x.ex.id !== exercise.id) : undefined;
+  const howCard = (
+    <div className="card">
+      <MotionDemo key={exercise.id} id={exercise.id} />
+      <b>Get set up</b>
+      <ul className="cues">
+        {exercise.setup.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+      <b>How to do it</b>
+      <ol className="cues">
+        {exercise.cues.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ol>
+      <div className="small warn">Avoid: {exercise.avoid}</div>
+      {exercise.gear.length > 0 && noteField}
+    </div>
+  );
 
   // Arriving at a new station: no clock running, everything needed to set up.
   if (phase === "idle" && s.opens && !active.entries[s.key]) {
@@ -724,44 +660,20 @@ export default function Player({ dayId }: { dayId: string }) {
         <h1 className="ex-name">{exercise.name}</h1>
         <div className="muted small">{exercise.muscles}</div>
         <div className="muted">
-          {s.totalSets} {s.totalSets === 1 ? "set" : "sets"} of {s.target}
+          {exercise.cardio ? s.target : `${s.totalSets} ${s.totalSets === 1 ? "set" : "sets"} of ${s.target}`}
         </div>
-        <MotionDemo key={exercise.id} id={exercise.id} />
-        {partner && (
-          <div className="card tight small">
-            <span>
-              <b>Paired with {partner.ex.name}.</b> Go back and forth between the two in the same spot
-              {partner.ex.weighted ? `, so grab ${gearText(partner.ex).toLowerCase()} for both` : ""}.
-            </span>
-          </div>
-        )}
-        <div className="card">
-          <b>Get set up</b>
-          <ul className="cues">
-            {exercise.setup.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-          {exercise.gear.length > 0 && noteField}
-        </div>
+        {partner && <div className="small muted">Then {partner.ex.name}, on the same mat</div>}
+        {note && <div className="small accent">My note: {note}</div>}
+        <button className="btn block" aria-expanded={showHow} onClick={() => setShowHow((v) => !v)}>
+          {showHow ? "Hide how to" : "How to"}
+        </button>
+        {showHow && howCard}
         {weighted && (
           <div className="card">
             {inputs}
             {sug?.note && <div className="small muted">{sug.note}</div>}
           </div>
         )}
-        <div className="card">
-          <b>How to do it</b>
-          <ol className="cues">
-            {exercise.cues.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ol>
-          <div className="small warn">Avoid: {exercise.avoid}</div>
-          <a className="btn ghost sm" href={videoUrl(exercise)} target="_blank" rel="noreferrer">
-            ▶ Watch a video
-          </a>
-        </div>
         <button className="btn ghost block" aria-expanded={showBusy} onClick={() => setShowBusy((v) => !v)}>
           {exercise.gear.length ? "Taken, or not for you today?" : "Not for you today?"}
         </button>
@@ -779,7 +691,7 @@ export default function Player({ dayId }: { dayId: string }) {
           </>
         )}
         <div className="bottom-bar">
-          <button className="btn ghost" onClick={() => enter(idx - 1, false)} aria-label="Back">
+          <button className="btn ghost" disabled={idx === 0} onClick={() => enter(idx - 1, false)} aria-label="Back">
             ‹
           </button>
           <button
@@ -791,7 +703,7 @@ export default function Player({ dayId }: { dayId: string }) {
               timer.start(GET_READY, "ready");
             }}
           >
-            I&apos;m set up, start
+            ▶ Start
           </button>
         </div>
       </div>
@@ -870,25 +782,14 @@ export default function Player({ dayId }: { dayId: string }) {
         <button className="btn ghost sm" onClick={() => setShowHow((v) => !v)}>
           {showHow ? "Hide" : "How to"}
         </button>
-        <button className="btn ghost sm" onClick={() => setShowSwap((v) => !v)}>
-          ⇄ Swap
-        </button>
-        <a className="btn ghost sm" href={videoUrl(exercise)} target="_blank" rel="noreferrer">
-          ▶ Video
-        </a>
+        {swapOptions.length > 0 && (
+          <button className="btn ghost sm" onClick={() => setShowSwap((v) => !v)}>
+            ⇄ Swap
+          </button>
+        )}
       </div>
 
-      {showHow && (
-        <div className="card">
-          <MotionDemo key={exercise.id} id={exercise.id} />
-          <ol className="cues">
-            {exercise.cues.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ol>
-          <div className="small warn">Avoid: {exercise.avoid}</div>
-        </div>
-      )}
+      {showHow && howCard}
 
       {showSwap && swapCard}
 

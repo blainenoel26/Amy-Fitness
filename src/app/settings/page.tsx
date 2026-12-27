@@ -1,19 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { EquipmentSettings } from "@/lib/exercises";
 import { currentWeek, getSyncStatus, setCurrentWeek, syncNow, updateSettings, useStore } from "@/lib/store";
 import { cloudEnabled, supabase } from "@/lib/supabase";
 import { PACES } from "@/lib/program";
-
-const GEAR: { key: keyof EquipmentSettings; label: string; hint: string }[] = [
-  { key: "machine", label: "Weight machines", hint: "Leg press, chest press, leg curl and so on" },
-  { key: "cable", label: "Cable machines", hint: "Rows, pulldowns, triceps" },
-  { key: "db", label: "Dumbbells", hint: "Light to medium pairs" },
-  { key: "kb", label: "Kettlebells", hint: "Used for deadlifts" },
-  { key: "bench", label: "Adjustable bench", hint: "For presses, rows and hip thrusts" },
-  { key: "box", label: "Step or low box", hint: "For step-ups" },
-];
 
 export default function SettingsPage() {
   const { settings, sessions, loaded } = useStore();
@@ -121,24 +111,6 @@ export default function SettingsPage() {
           ))}
         </div>
       </div>
-
-      <h3 className="section">What your gym has</h3>
-      <p className="small muted">Turn something off and its exercises are swapped for ones that work the same muscles.</p>
-      {GEAR.map((g) => (
-        <div key={g.key} className="card tight row-between">
-          <div>
-            <b>{g.label}</b>
-            <div className="small muted">{g.hint}</div>
-          </div>
-          <button
-            className={`toggle ${settings.equipment[g.key] ? "on" : ""}`}
-            aria-pressed={settings.equipment[g.key]}
-            onClick={() => updateSettings({ equipment: { ...settings.equipment, [g.key]: !settings.equipment[g.key] } })}
-          >
-            <span />
-          </button>
-        </div>
-      ))}
 
       <h3 className="section">Program week</h3>
       <div className="card tight row-between">

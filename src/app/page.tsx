@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { resolveExercise } from "@/lib/exercises";
+import { isHome, resolveExercise } from "@/lib/exercises";
 import { DAYS, LENGTHS, blocksFor, buildSteps, estimateMinutes, weekInfo } from "@/lib/program";
 import { currentWeek, daysDoneThisWeek, nextDayId, updateSettings, useStore } from "@/lib/store";
 
@@ -12,7 +12,7 @@ export default function Today() {
 
   useEffect(() => {
     try {
-      const a = JSON.parse(localStorage.getItem("amy.active") ?? "null");
+      const a = JSON.parse(localStorage.getItem("amy.active2") ?? "null");
       setResumeDay(a?.dayId ?? null);
     } catch {
       /* ignore */
@@ -27,7 +27,7 @@ export default function Today() {
   const done = daysDoneThisWeek(sessions, settings);
   const steps = buildSteps(next, info, { length: settings.length, equipment: settings.equipment });
   const eq = settings.equipment;
-  const atHome = !eq.machine && !eq.cable;
+  const atHome = isHome(eq);
 
   const exercisesFor = (dayId: string) =>
     blocksFor(DAYS.find((d) => d.id === dayId)!, settings.length).flatMap((b) => b.items.map((i) => resolveExercise(i.id, eq).name));

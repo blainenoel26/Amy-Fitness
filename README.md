@@ -2,8 +2,8 @@
 
 A guided 12-week beginner strength program for the gym, run from a phone.
 
-- **3 full-body workouts a week** (30, 45 or 60 min): Learn, Build, Strong. Machines, dumbbells, cables and a kettlebell deadlift. No barbell lifts.
-- **One station at a time.** The app waits at each new station with set-up steps, a suggested weight and a personal note ("seat on 4"), then times sets and rests.
+- **3 workouts a week** (30, 45 or 60 min): Learn, Build, Strong. Uses only the machines in Amy's section of the gym (`GYM_IDS`), ending with cardio.
+- **One station at a time.** The app waits at each new station with a suggested weight; **How to** shows the animation, set-up steps and a personal note ("seat on 4"). Then it times sets and rests.
 - **Machine taken?** Do the next station first, or swap for a move that works the same muscles.
 - **"How did it feel?"** after each weighted exercise sets the next weight.
 - **At home today** swaps machines for dumbbell and mat moves.

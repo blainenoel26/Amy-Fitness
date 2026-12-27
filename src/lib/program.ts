@@ -1,8 +1,8 @@
-import { EXERCISES, WARMUP, resolveExercise, type EquipmentSettings, type Exercise, type Role, type WarmupMove } from "./exercises";
+import { EXERCISES, resolveExercise, type EquipmentSettings, type Exercise, type Role } from "./exercises";
 
-// 12-week beginner program, 3 full-body gym sessions a week. One station at a
-// time (no hopping between two machines); only mat or dumbbell moves that
-// share a spot are paired.
+// 12-week beginner program, 3 sessions a week, using only the machines in
+// Amy's section of the gym. One station at a time (mat
+// moves are paired on the same mat), cardio last.
 
 export type PhaseKey = "learn" | "build" | "strong";
 
@@ -87,10 +87,11 @@ export interface Day {
 
 const main = (id: string): Block => ({ title: "Main lift", items: [{ id, role: "main" }] });
 const extra = (minLength: SessionLength, ...ids: string[]): Block => ({
-  title: ids.length > 1 ? "Pair, one spot" : "Toning extra",
+  title: "Toning",
   minLength,
   items: ids.map((id) => ({ id, role: "accessory" as const })),
 });
+const cardio = (id: string): Block => ({ title: "Cardio finish", items: [{ id, role: "core" }], maxSets: 1 });
 const core = (...ids: string[]): Block => ({ title: "Abs", items: ids.map((id) => ({ id, role: "core" as const })) });
 
 // Day ids are unique to this app because the database is shared.
@@ -98,23 +99,23 @@ export const DAYS: Day[] = [
   {
     id: "amy-a",
     letter: "A",
-    name: "Legs, Chest & Back",
+    name: "Legs, Chest & Arms",
     focus: "Thighs, glutes, chest, back, arms, abs",
-    blocks: [main("leg-press"), main("chest-press"), main("cable-row"), main("db-rdl"), extra(45, "db-lateral-raise", "db-curl"), extra(60, "glute-kickback"), core("ab-crunch-machine"), core("cable-woodchop")],
+    blocks: [main("leg-press"), main("chest-press"), main("cable-row"), extra(30, "biceps-machine"), extra(45, "triceps-press"), extra(60, "leg-extension"), core("ab-crunch-machine"), { ...core("rotary-torso"), minLength: 45, maxSets: 1 }, cardio("treadmill")],
   },
   {
     id: "amy-b",
     letter: "B",
-    name: "Glutes, Back & Arms",
-    focus: "Glutes, back of thighs, back, arms, abs",
-    blocks: [main("kb-deadlift"), main("lat-pulldown"), main("db-hip-thrust"), main("db-incline-press"), extra(45, "leg-curl"), extra(45, "triceps-pushdown"), extra(60, "face-pull"), core("cable-crunch"), core("db-russian-twist")],
+    name: "Glutes, Back & Shoulders",
+    focus: "Glutes, back of thighs, back, shoulders, arms, abs",
+    blocks: [main("leg-press-high"), main("lat-pulldown"), extra(30, "shoulder-press-machine"), extra(30, "triceps-press"), extra(45, "leg-curl"), core("glute-bridge", "reverse-crunch"), { ...core("hanging-leg-raise"), minLength: 60, maxSets: 2 }, cardio("stair-climber")],
   },
   {
     id: "amy-c",
     letter: "C",
-    name: "Legs, Glutes & Arms",
-    focus: "Thighs, glutes, shoulders, back, arms, abs",
-    blocks: [main("goblet-squat"), main("db-shoulder-press"), main("db-row"), { ...main("db-step-up"), maxSets: 2 }, { ...extra(45, "db-reverse-lunge"), maxSets: 2 }, { ...extra(45, "db-hammer-curl", "db-overhead-triceps"), maxSets: 2 }, extra(60, "leg-extension"), core("db-crunch"), core("pallof-press")],
+    name: "Glutes, Arms & Abs",
+    focus: "Glutes, back of thighs, chest, arms, abs",
+    blocks: [main("leg-press-high"), main("prone-leg-curl"), extra(30, "biceps-machine"), extra(45, "chest-fly"), extra(45, "triceps-press"), extra(60, "lateral-raise-machine"), core("glute-bridge", "bicycle-crunch"), { ...core("hanging-leg-raise"), minLength: 45, maxSets: 2 }, cardio("treadmill")],
   },
 ];
 
@@ -124,9 +125,9 @@ export function getDay(id: string) {
 
 export type SessionLength = 30 | 45 | 60;
 export const LENGTHS: { value: SessionLength; label: string; hint: string }[] = [
-  { value: 30, label: "30 min", hint: "The main lifts and a round of abs" },
-  { value: 45, label: "45 min", hint: "The standard workout, with a toning extra or two" },
-  { value: 60, label: "60 min", hint: "Everything, with more extras and abs" },
+  { value: 30, label: "30 min", hint: "The main machines, a round of abs and short cardio" },
+  { value: 45, label: "45 min", hint: "The standard workout, with more for arms and abs" },
+  { value: 60, label: "60 min", hint: "Everything, with more sets and longer cardio" },
 ];
 const LENGTH_ADJ: Record<SessionLength, { main: number; accessory: number; core: number }> = {
   30: { main: 0, accessory: 0, core: 1 },
@@ -159,7 +160,7 @@ export type SetStep = {
   rest: number;
   deload: boolean;
 };
-export type Step = { kind: "plan" } | { kind: "warmup"; move: WarmupMove; index: number; total: number } | SetStep;
+export type Step = SetStep;
 
 const PHASE_INDEX: Record<PhaseKey, 0 | 1 | 2> = { learn: 0, build: 1, strong: 2 };
 
@@ -192,7 +193,7 @@ export function buildSteps(day: Day, info: WeekInfo, { length, equipment, swaps 
         const lastInRound = idx === block.items.length - 1;
         const side = ex.perSide ? " each side" : "";
         const scheme = item.role === "core" ? null : info.phase.roles[item.role];
-        const seconds = ex.mode === "time" ? (ex.seconds?.[pi] ?? 30) : null;
+        const seconds = ex.cardio ? ex.cardio[length] : ex.mode === "time" ? (ex.seconds?.[pi] ?? 30) : null;
         const repRange = scheme && seconds == null ? scheme.reps : null;
         out.push({
           kind: "set",
@@ -207,7 +208,7 @@ export function buildSteps(day: Day, info: WeekInfo, { length, equipment, swaps 
           set: r,
           totalSets: rounds,
           repRange,
-          target: seconds != null ? `${seconds}s${side}` : repRange ? `${repRange[0]}–${repRange[1]} reps${side}` : `${ex.fixedTarget?.[pi] ?? "10"} reps${side}`,
+          target: ex.cardio ? `${ex.cardio[length] / 60} min` : seconds != null ? `${seconds}s${side}` : repRange ? `${repRange[0]}–${repRange[1]} reps${side}` : `${ex.fixedTarget?.[pi] ?? "10"} reps${side}`,
           seconds,
           left: scheme ? (info.deload ? "4" : scheme.left) : null,
           rest: lastInRound ? (scheme?.rest ?? 30) : 20,
@@ -219,11 +220,7 @@ export function buildSteps(day: Day, info: WeekInfo, { length, equipment, swaps 
   });
 
   const letters = order && order.length === stations.size && order.every((l) => stations.has(l)) ? order : [...stations.keys()];
-  return [
-    { kind: "plan" },
-    ...WARMUP.map((move, i): Step => ({ kind: "warmup", move, index: i, total: WARMUP.length })),
-    ...letters.flatMap((l) => stations.get(l)!),
-  ];
+  return letters.flatMap((l) => stations.get(l)!);
 }
 
 export type Pace = "relaxed" | "normal" | "quicker";
@@ -248,19 +245,18 @@ export function workSeconds(s: SetStep, pace: Pace) {
 export function estimateMinutes(steps: Step[], pace: Pace) {
   let s = 0;
   for (const st of steps) {
-    if (st.kind === "plan") s += 30;
-    else if (st.kind === "warmup") s += st.move.seconds;
-    else s += workSeconds(st, pace) + (st.closes ? 0 : st.rest) + (st.opens ? STATION_SETUP : 0);
+    s += workSeconds(st, pace) + (st.closes ? 0 : st.rest) + (st.opens ? STATION_SETUP : 0);
   }
   return Math.round(s / 60);
 }
 
 export const PRINCIPLES = [
   { title: "What “toning” really is", body: "Muscle tone comes from building some muscle. Lifting weights that feel challenging, a few times a week, is what does it. Building muscle is gradual, so you stay in control of how far you take it." },
-  { title: "Machines count", body: "Studies comparing machines with free weights find similar muscle growth. Machines guide the movement for you, dumbbells add balance and control, and this plan uses both. You never need a barbell." },
+  { title: "Machines count", body: "Studies comparing machines with free weights find similar muscle growth. Machines guide the movement for you, so you can focus on working the muscle. You never need a barbell." },
   { title: "“Reps left” tells you if the weight is right", body: "At the end of a set, ask how many more you could have done with good form. The plan starts at 3 or 4 left and works toward 1 or 2. You don't need to go until you can't move." },
   { title: "Weights follow how it feels", body: "After each exercise the app asks how it felt. “Easy” moves the weight up next time, “Too hard” brings it down, and two “Just right” sessions in a row nudge it up." },
-  { title: "Three days, whole body", body: "Each workout covers your whole body, with extra work for your glutes, legs, arms and abs. Legs, back and abs come up every time, so missing a day never means missing them for the week." },
+  { title: "Your focus areas, every time", body: "Legs, glutes, arms and abs come up in all three workouts, so missing a day never means missing them for the week. Each one ends with a few minutes of cardio that works your glutes and legs too." },
+  { title: "Ease in", body: "There is no separate warm-up. Instead, do a few easy reps with a light weight on your first machine before you start the first set." },
   { title: "Some soreness is normal", body: "Feeling stiff for a day or two is common in the first couple of weeks and fades as you get used to it. The first week has fewer sets for that reason. Sharp or joint pain is different: stop that exercise and swap it." },
   { title: "Eat to support it", body: "Muscle needs food to grow. Regular meals with some protein in each will help you see results, so this isn't a program to eat less on." },
 ];

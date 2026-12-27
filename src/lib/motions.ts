@@ -52,6 +52,14 @@ const seatedBack: Motion["props"] = [[64, 122, 100, 122, 8], [66, 116, 60, 58, 8
 const flatBench: Motion["props"] = [[52, 116, 122, 116, 8], [62, 120, 62, 150, 5], [112, 120, 112, 150, 5]];
 const uprightBench: Motion["props"] = [[86, 120, 118, 120, 8], [86, 114, 84, 60, 8], [100, 124, 100, 150, 5]];
 
+const frontSeat: Pick<Pose, "hip" | "lean" | "leg" | "leg2"> = { hip: [110, 112], lean: 0, leg: { pts: [[96, 120], [96, 147]] }, leg2: { pts: [[124, 120], [124, 147]] } };
+const frontChair: Motion["props"] = [[110, 56, 110, 118, 18], [90, 122, 130, 122, 8], [110, 126, 110, 150, 5]];
+const walking: Motion = {
+  a: { hip: [98, 86], lean: 4, arm: { rel: [18, 36] }, arm2: { rel: [-14, 39] }, leg: { to: [80, 147] }, leg2: { to: [118, 147] } },
+  b: { hip: [98, 86], lean: 4, arm: { rel: [-14, 39] }, arm2: { rel: [18, 36] }, leg: { to: [118, 147] }, leg2: { to: [80, 147] } },
+  say: ["Walk tall", "Push off through your heels"], hot: ["hip", "thigh"], walk: true,
+};
+
 const pressUp = (arm: Limb): Pose => ({ hip: [100, 108], lean: -3, arm, leg: { to: [128, 148] } });
 const onBack = (arm: Limb): Pose => ({ hip: [104, 142], lean: -90, arm, leg: lyingFeet });
 const seated = (arm: Limb): Pose => ({ hip: [82, 110], lean: -5, arm, leg: { to: [112, 148] } });
@@ -63,6 +71,82 @@ export const MOTIONS: Record<string, Motion> = {
     say: ["Push the plate away", "Slowly bend your knees"], hot: ["thigh", "hip"], footplate: true,
     props: [[56, 129, 92, 129, 8], [56, 122, 30, 80, 8], [74, 133, 74, 150, 5]],
   },
+  "leg-press-high": {
+    a: { hip: [70, 118], lean: -35, arm: { to: [68, 118] }, leg: { to: [100, 88] } },
+    b: { hip: [70, 118], lean: -35, arm: { to: [68, 118] }, leg: { to: [117, 77] } },
+    say: ["Push through your heels", "Slowly bend your knees"], hot: ["hip", "thigh"], footplate: true,
+    props: [[56, 129, 92, 129, 8], [56, 122, 30, 80, 8], [74, 133, 74, 150, 5]],
+  },
+  "chest-fly": {
+    view: "front",
+    a: { ...frontSeat, arm: { to: [55, 72] }, arm2: { to: [165, 72] } },
+    b: { ...frontSeat, arm: { to: [105, 84] }, arm2: { to: [115, 84] } },
+    say: ["Bring your hands together", "Open slowly"], hot: ["shoulder", "upperArm"], held: "bar", props: frontChair,
+  },
+  "lateral-raise-machine": {
+    view: "front",
+    a: { ...frontSeat, arm: { ang: [14, 20] }, arm2: { ang: [14, 20] } },
+    b: { ...frontSeat, arm: { ang: [86, 92] }, arm2: { ang: [86, 92] } },
+    say: ["Lift out to shoulder height", "Lower slowly"], hot: ["shoulder"], held: "bar", props: frontChair,
+  },
+  "biceps-machine": {
+    a: { hip: [78, 110], lean: 8, arm: { ang: [52, 58] }, leg: { to: [108, 148] } },
+    b: { hip: [78, 110], lean: 8, arm: { ang: [52, 172] }, leg: { to: [108, 148] } },
+    say: ["Curl toward your shoulders", "Lower slowly"], hot: ["upperArm"], held: "bar",
+    props: [[88, 78, 112, 97, 8], [122, 100, 122, 150, 5], [110, 97, 122, 102, 5], [62, 121, 94, 121, 8], [78, 125, 78, 150, 5]],
+  },
+  "hanging-leg-raise": {
+    a: { hip: [100, 74], lean: 0, arm: { pts: [[116, 20], [116, -2]] }, leg: { ang: [3, -8] } },
+    b: { hip: [100, 74], lean: -3, arm: { pts: [[116, 20], [116, -2]] }, leg: { ang: [92, 6] } },
+    say: ["Lift your knees to hip height", "Lower without swinging"], hot: ["torso", "hip"],
+    props: [[80, -16, 160, -16, 6], [160, -16, 160, 150, 6], [120, -14, 120, 22, 4], [112, 24, 121, 24, 6]],
+  },
+  "prone-leg-curl": {
+    a: { hip: [104, 114], lean: 90, arm: { to: [150, 142] }, leg: { ang: [-88, -88] } },
+    b: { hip: [104, 114], lean: 90, arm: { to: [150, 142] }, leg: { ang: [-88, -188] } },
+    say: ["Curl your heels toward your butt", "Lower slowly"], hot: ["thigh"], anklePad: "front",
+    props: [[80, 125, 160, 125, 8], [90, 129, 90, 150, 5], [136, 129, 136, 150, 5]],
+  },
+  "triceps-press": {
+    a: seated({ rel: [16, 14] }), b: seated({ rel: [12, 42] }),
+    say: ["Press down until arms are nearly straight", "Let it rise slowly"], hot: ["upperArm"], held: "bar", props: seatedBack,
+  },
+  "rotary-torso": {
+    view: "front",
+    a: { ...frontSeat, lean: -5, arm: { to: [78, 82] }, arm2: { to: [94, 84] } },
+    b: { ...frontSeat, lean: 5, arm: { to: [126, 84] }, arm2: { to: [142, 82] } },
+    say: ["Turn slowly from your waist", "Return slowly"], hot: ["torso"], held: "bar", props: [[90, 122, 130, 122, 8], [110, 126, 110, 150, 5]],
+  },
+  "glute-bridge": {
+    a: { hip: [104, 143], lean: -91, arm: { pts: [[82, 147], [101, 147]] }, leg: { to: [132, 148] } },
+    b: { hip: [100, 122], lean: -115, head: -90, arm: { pts: [[82, 147], [101, 147]] }, leg: { to: [132, 148] } },
+    say: ["Lift your hips and squeeze", "Lower slowly"], hot: ["hip"], hold: 1.6,
+  },
+  "mat-crunch": {
+    a: { hip: [104, 143], lean: -90, arm: { rel: [-13, -9] }, leg: lyingFeet },
+    b: { hip: [104, 143], lean: -66, head: -42, arm: { rel: [-7, -14] }, leg: lyingFeet },
+    say: ["Lift your shoulder blades", "Lower slowly"], hot: ["torso"],
+  },
+  "reverse-crunch": {
+    a: { hip: [104, 143], lean: -90, arm: { pts: [[82, 147], [103, 147]] }, leg: { ang: [172, 84] } },
+    b: { hip: [98, 134], lean: -102, head: -90, arm: { pts: [[82, 147], [103, 147]] }, leg: { ang: [222, 140] } },
+    say: ["Curl your knees toward your chest", "Lower slowly"], hot: ["torso"],
+  },
+  "bicycle-crunch": {
+    a: { hip: [104, 143], lean: -66, head: -42, arm: { rel: [-7, -14] }, leg: { ang: [205, 100] }, leg2: { ang: [112, 104] } },
+    b: { hip: [104, 143], lean: -66, head: -42, arm: { rel: [-7, -14] }, leg: { ang: [112, 104] }, leg2: { ang: [205, 100] } },
+    say: ["Turn toward one knee", "Slowly switch sides"], hot: ["torso"],
+  },
+  treadmill: {
+    ...walking, props: [[52, 152, 164, 152, 7], [160, 150, 168, 78, 5], [152, 80, 172, 76, 6]],
+  },
+  "stair-climber": {
+    a: { hip: [100, 82], lean: 6, arm: { to: [130, 72] }, leg: { to: [92, 146] }, leg2: { to: [118, 122] } },
+    b: { hip: [100, 82], lean: 6, arm: { to: [130, 72] }, leg: { to: [118, 122] }, leg2: { to: [92, 146] } },
+    say: ["Whole foot on each step", "Push through your heel"], hot: ["hip", "thigh"], walk: true,
+    props: [[80, 151, 106, 151, 6], [106, 151, 106, 127, 5], [106, 127, 132, 127, 6], [132, 127, 132, 103, 5], [132, 103, 158, 103, 6], [118, 76, 156, 64, 5], [156, 64, 156, 103, 5]],
+  },
+  "brisk-walk": walking,
   "goblet-squat": {
     a: { hip: stand, lean: 3, arm: { rel: [14, 14] }, leg: feet },
     b: { hip: [84, 118], lean: 28, head: 12, arm: { rel: [14, 14] }, leg: feet },
